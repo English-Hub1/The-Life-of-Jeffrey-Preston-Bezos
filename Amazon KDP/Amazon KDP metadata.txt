@@ -1,0 +1,207 @@
+================================================================================
+AMAZON KDP PUBLISHING METADATA — THE LIFE OF JEFFREY PRESTON BEZOS
+================================================================================
+
+Book Title: The Life of Jeffrey Preston Bezos
+Edition: First Edition (Edition Number: 1)
+Author: Walusimbi Leon
+Publisher / Imprint: SGSS (Kampala, Uganda)
+Total Interior Length: 120,190 words · 5 Parts · 24 Chapters · 390 Pages (6 x 9 in)
+
+Files Ready to Upload:
+- eBook Manuscript:   Amazon KDP/eBook/The Life of Jeffrey Preston Bezos.epub
+- eBook Cover:        Amazon KDP/eBook/Marketing cover.jpg (also embedded inside EPUB)
+- Paperback Interior: Amazon KDP/paperback/The Life of Jeffrey Preston Bezos - Interior.pdf
+- Paperback Cover:    Amazon KDP/paperback/The Life of Jeffrey Preston Bezos - Cover.pdf
+
+================================================================================
+PART 1: KINDLE eBOOK DETAILS
+================================================================================
+
+Language:
+English
+
+Book Title:
+The Life of Jeffrey Preston Bezos
+
+Subtitle (Optional):
+An Independent Biography
+
+Edition Number (Optional):
+1
+
+Primary Author or Contributor:
+First Name: Walusimbi
+Last Name:  Leon
+Role:       Author
+
+--------------------------------------------------------------------------------
+Description (Copy & Paste into KDP Book Description Box — KDP HTML Ready)
+--------------------------------------------------------------------------------
+<p><b>From a modest garage in Bellevue, Washington, to the orbital frontier—discover the full, unvarnished story of Jeffrey Preston Bezos.</b></p>
+
+<p>Long before Jeff Bezos became synonymous with global e-commerce, cloud infrastructure, and private spaceflight, his life began in Albuquerque, New Mexico, amid uncertain family circumstances. Raised by a determined teenage mother, adopted at age four by Cuban-born engineer Miguel "Mike" Bezos, and shaped by childhood summers repairing machinery on his grandfather Lawrence Preston Gise's ranch in Cotulla, Texas, young Jeff developed a lifelong habit of curiosity, technical self-reliance, and long-horizon thinking.</p>
+
+<p>Written by <b>Walusimbi Leon</b> and grounded in documented corporate filings, shareholder letters, public speeches, and contemporary reporting, <i>The Life of Jeffrey Preston Bezos</i> traces his journey across five comprehensive parts and twenty-four chapters:</p>
+
+<ul>
+  <li><b>Origins &amp; Early Curiosity:</b> Albuquerque, the Texas ranch, Houston classrooms, and building a family across borders.</li>
+  <li><b>Ambition &amp; Technical Foundations:</b> Miami Palmetto High, the teenage vision of space habitats, and Princeton University.</li>
+  <li><b>Wall Street to Seattle:</b> Fitel, Bankers Trust, D. E. Shaw, the Regret Minimization Framework, and launching Amazon in 1994.</li>
+  <li><b>The Everything Store &amp; The Cloud:</b> Surviving the dot-com winter, Marketplace, Amazon Prime, AWS, Kindle, and <i>The Washington Post</i>.</li>
+  <li><b>Blue Origin &amp; Legacy:</b> Crossing the Kármán line, executive succession, large-scale philanthropy, and public debates over scale.</li>
+</ul>
+
+<p>Complete with a Consolidated Bibliography and Methodological Source Notes, this independent biography avoids fabricated inner monologues and examines both extraordinary execution and genuine human and economic trade-offs.</p>
+
+<p><i>Independent Biography Notice: This is an independent work based on publicly available sources and is not authorized, sponsored, or endorsed by Jeff Bezos, Amazon, or Blue Origin. Dedicated to the public domain under CC0 1.0.</i></p>
+
+--------------------------------------------------------------------------------
+Description (Plain Text Version, if preferred)
+--------------------------------------------------------------------------------
+From a modest garage in Bellevue, Washington, to the orbital frontier—discover the full story of Jeffrey Preston Bezos.
+
+Long before Jeff Bezos became synonymous with global e-commerce, cloud infrastructure, and private spaceflight, his life began in Albuquerque, New Mexico, amid uncertain family circumstances. Raised by a determined teenage mother, adopted at age four by Cuban-born engineer Miguel "Mike" Bezos, and shaped by childhood summers repairing machinery on his grandfather Lawrence Preston Gise's ranch in Cotulla, Texas, young Jeff developed a lifelong habit of curiosity, technical self-reliance, and long-horizon thinking.
+
+Written by Walusimbi Leon and grounded in documented corporate filings, shareholder letters, public speeches, and contemporary reporting, The Life of Jeffrey Preston Bezos traces his journey across five comprehensive parts and twenty-four chapters—from Houston and Miami Palmetto High to Princeton University, Wall Street at D. E. Shaw, the founding of Amazon, surviving the dot-com crash, building Amazon Prime and AWS, founding Blue Origin, leadership succession, philanthropy, and the public scrutiny surrounding global scale.
+
+Complete with a Consolidated Bibliography and Methodological Source Notes, this independent biography avoids invented private scenes and examines both lasting achievements and real-world trade-offs.
+
+Independent Biography Notice: This is an independent work based on publicly available sources and is not authorized, sponsored, or endorsed by Jeff Bezos, Amazon, or Blue Origin. Dedicated to the public domain under CC0 1.0.
+
+--------------------------------------------------------------------------------
+Publishing Rights
+--------------------------------------------------------------------------------
+Recommended Selection:
+[X] This is a public domain work
+    (Matches the Public Domain Dedication (CC0 1.0) printed on your copyright page.)
+
+Note on KDP Royalty Impact:
+- Selecting "This is a public domain work" aligns verbatim with your CC0 1.0 copyright page notice and sets the KDP eBook royalty rate to 35% (required by KDP for public domain titles).
+- Note: Because you are the original author of this manuscript (not reprinting an expired pre-1928 work), if KDP ever asks for differentiation or you wish to claim the 70% royalty tier as the original creator who retains Amazon commercial publishing rights, you may alternatively select "I own the copyright and I hold the necessary publishing rights" (and adjust the copyright notice accordingly). As currently written in the book, select "This is a public domain work".
+
+--------------------------------------------------------------------------------
+Primary Audience
+--------------------------------------------------------------------------------
+Sexually Explicit Images or Title:
+[X] No
+
+Reading Age (Optional):
+13 - 18+ years (General teen & adult nonfiction; leave blank or select 13+)
+
+--------------------------------------------------------------------------------
+Primary Marketplace
+--------------------------------------------------------------------------------
+Amazon.com
+
+--------------------------------------------------------------------------------
+Categories (Up to 3)
+--------------------------------------------------------------------------------
+1. Kindle Books > Biographies & Memoirs > Leaders & Notable People > Rich & Famous
+2. Kindle Books > Business & Money > Biography & History > Company Profiles
+3. Kindle Books > Biographies & Memoirs > Professionals & Academics > Business
+
+--------------------------------------------------------------------------------
+Keywords (7 Keywords — All Under 50 Characters)
+--------------------------------------------------------------------------------
+1. tech billionaire life story
+2. Amazon company history
+3. from Wall Street to Amazon
+4. life story of Amazon founder
+5. entrepreneur biography business leaders
+6. Jeff Bezos biography
+7. Blue Origin founder biography
+
+================================================================================
+PART 2: KINDLE eBOOK CONTENT & PRICING
+================================================================================
+
+Manuscript Upload:
+Upload: Amazon KDP/eBook/The Life of Jeffrey Preston Bezos.epub
+
+Kindle eBook Cover:
+Select: "Upload a cover you already have (JPG/TIFF only)"
+Upload: Amazon KDP/eBook/Marketing cover.jpg
+(Note: Marketing cover.jpg is also already embedded inside the EPUB file.)
+
+Digital Rights Management (DRM):
+[X] No, do not apply Digital Rights Management and allow customers who buy this book to download it as a PDF or EPUB file
+(Matches your CC0 1.0 open dedication and allows readers to read freely across devices.)
+
+Accessibility Features:
+Are your images accessible?
+- Selection: Yes (All images—specifically the embedded book cover in OEBPS/cover.xhtml—include descriptive alt text; the book contains no complex charts, diagrams, or uncaptioned interior images.)
+- Additional EPUB Accessibility Details (if prompted):
+  * Text-based reflowable XHTML with semantic headings (h1, h2, h3) and paragraphs
+  * Logical reading order across all 5 parts and 24 chapters
+  * Full structural navigation via both EPUB 3 nav.xhtml and EPUB 2 toc.ncx
+  * High-contrast readable body text with no text embedded inside images
+
+Kindle eBook Pricing:
+- Primary Marketplace: Amazon.com
+- Territories: All territories (worldwide rights)
+- Royalty Plan & Suggested List Price:
+  * If "This is a public domain work" is selected: 35% royalty plan (suggested list price: $2.99 or $3.99 USD).
+  * If "I own the copyright" is selected: 70% royalty plan (suggested list price: $2.99 to $4.99 USD).
+- KDP Select: Optional (if you plan to distribute the free CC0 text/PDF on GitHub or your website, do NOT enroll in KDP Select, since KDP Select requires 90-day digital exclusivity).
+
+================================================================================
+PART 3: PAPERBACK DETAILS, CONTENT & PRICING
+================================================================================
+
+Book Title / Subtitle / Edition / Author / Description / Publishing Rights / Categories / Keywords:
+Use the exact same Title, Author (Walusimbi Leon), Description, Publishing Rights, and Keywords as Kindle eBook Details above so Amazon automatically links your eBook and Paperback editions on the same product page!
+
+Paperback Categories (BISAC equivalents if prompted separately):
+1. Books > Biographies & Memoirs > Leaders & Notable People > Rich & Famous
+2. Books > Business & Money > Biography & History > Company Profiles
+3. Books > Biographies & Memoirs > Professionals & Academics > Business
+
+Does your book classify as any of these types?
+[ ] Low-content book (e.g. journals, notebooks, and planners)   -> LEAVE UNCHECKED
+[ ] Large-print book (content is 16-point font size or greater) -> LEAVE UNCHECKED
+
+--------------------------------------------------------------------------------
+Print Options (CRITICAL — Must Match Generated Interior & Cover PDFs)
+--------------------------------------------------------------------------------
+Ink and Paper Type:
+[X] Black & white interior with white paper
+    (IMPORTANT: Select WHITE paper, NOT cream paper. The full-wrap cover spine width of 0.8783 in was calculated specifically for 390 pages on KDP white paper.)
+
+Trim Size:
+[X] 6 x 9 in ( 15.24 x 22.86 cm )
+
+Bleed Settings:
+[X] No Bleed
+    (Interior PDF uses standard 6 x 9 in KDP margins with no full-bleed interior images.)
+
+Cover Finish:
+[X] Matte  (Recommended for dark midnight-blue and gold typography; minimizes glare and fingerprints. "Glossy" also works if preferred.)
+
+--------------------------------------------------------------------------------
+Manuscript & Book Cover Uploads
+--------------------------------------------------------------------------------
+Manuscript:
+Upload: Amazon KDP/paperback/The Life of Jeffrey Preston Bezos - Interior.pdf
+- Verified Page Count: 390 pages (comfortably under KDP's 828-page maximum)
+- Trim Size: 6 x 9 in (432 x 648 pt)
+- Fonts: Embedded Noto Serif family
+- Cover Check: Marketing cover is NOT inside the interior PDF
+
+Book Cover:
+Select: "Upload a cover you already have (print-ready PDF only)"
+Upload: Amazon KDP/paperback/The Life of Jeffrey Preston Bezos - Cover.pdf
+- Full-Wrap Dimensions: 13.1283 x 9.2500 in (includes 0.125 in outer bleed on all sides)
+- Spine Width: 0.8783 in (exact KDP calculation for 390 pages on white paper)
+- Layout: Back Cover (left) + Spine (center) + Front Cover (right)
+- Barcode Space: Bottom-right area of back cover is left completely blank so Amazon KDP automatically places the ISBN barcode without overlap
+
+ISBN:
+- Select "Get a free KDP ISBN" (unless using your own ISBN)
+- Leave "My cover already has a barcode" UNCHECKED so Amazon places its barcode in the reserved blank bottom-right space.
+
+Paperback Pricing (Guidance):
+- Estimated KDP printing cost for 390 B&W pages on Amazon.com: ~$5.65 USD
+- Minimum list price (approx.): ~$9.45 USD
+- Suggested retail list price: $14.99 USD (approx. $3.34 royalty per copy at 60%) or $16.99 USD (approx. $4.54 royalty per copy)
+- Expanded Distribution: Optional (enables libraries and third-party bookstores; raise list price slightly if minimum increases for Expanded Distribution).
