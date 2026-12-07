@@ -1,0 +1,6 @@
+{
+  "name": "The Life of Jeffrey Preston Bezos — Expanded Edition",
+  "description": "Expanded 119,314-word biography of Jeffrey Preston Bezos by Walusimbi Leon, complete with Marketing cover, 4-part YouTube audiobook scripts, static cover art, metadata, and Kokoro TTS video workflow.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

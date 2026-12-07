@@ -1,0 +1,587 @@
+name: Audiobook Video Text Overlay
+
+on:
+  workflow_dispatch: # Manual trigger only
+
+permissions:
+  contents: write    # Grants write permission to publish .mp4 Video Releases
+
+env:
+  SPEED: "0.85"       # Audiobook playback speed multiplier applied to Kokoro output
+  BITRATE: "128k"     # Internal MP3 bitrate for audiobook encoding
+  AUDIO_BITRATE: "128k" # Final MP4 AAC audio bitrate
+  WHISPER_MODEL: "base.en"
+  FONT_SIZE: "104"
+  ALIGNMENT: "5"
+  FPS: "8"
+  PRESET: "superfast"
+  CRF: "23"
+
+jobs:
+  produce-part-1:
+    name: Generate Audiobook & Video with Text — Part 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      PART_NUM: "1"
+      PART_TXT: "YouTube/Audiobooks/parts/The Life of Jeffrey Preston Bezos Audiobook-part 1.txt"
+      COVER_IMAGE: "YouTube/Audiobooks/Photoes/The Life of Jeffrey Preston Bezos Audiobook-part 1.jpg"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Dependencies, FFmpeg, Fonts & Subtitle Tools
+        run: |
+          python3 -m pip install --upgrade pip
+          pip install --quiet "kokoro==0.9.4" "numpy<2" scipy soundfile "faster-whisper>=1.0.3"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg espeak-ng fonts-dejavu-core >/dev/null
+
+      - name: Verify Script, Cover Image & Voice Mappings (Part 1)
+        run: |
+          if [ ! -f "${{ env.COVER_IMAGE }}" ]; then
+            echo "::error::Cover image not found: ${{ env.COVER_IMAGE }}"
+            exit 1
+          fi
+          python3 YouTube/Audiobooks/generate_audiobook.py \
+            --input "${{ env.PART_TXT }}" \
+            --dry-run
+
+      - name: Generate Raw Audiobook Audio (Part 1 — Kokoro af_heart)
+        run: |
+          mkdir -p dist
+          python3 YouTube/Audiobooks/generate_audiobook.py \
+            --input "${{ env.PART_TXT }}" \
+            --output-dir dist \
+            --no-mp3
+
+      - name: Encode Audiobook MP3 Locally (Speed 0.85, 128k) & Prepare Whisper WAV
+        id: media
+        run: |
+          STEM="$(basename "${{ env.PART_TXT }}" .txt)"
+          WAV_FILE="dist/${STEM}.wav"
+
+          if [ "${{ env.SPEED }}" != "1.0" ] && [ "${{ env.SPEED }}" != "1" ]; then
+            ffmpeg -y -i "$WAV_FILE" -af "atempo=${{ env.SPEED }}" -ar 44100 -ac 1 -codec:a libmp3lame -b:a "${{ env.BITRATE }}" \
+              "dist/audio.mp3" -loglevel warning
+          else
+            ffmpeg -y -i "$WAV_FILE" -ar 44100 -ac 1 -codec:a libmp3lame -b:a "${{ env.BITRATE }}" \
+              "dist/audio.mp3" -loglevel warning
+          fi
+
+          rm -f "$WAV_FILE"
+          ffmpeg -y -i "dist/audio.mp3" -vn -ac 1 -ar 16000 -c:a pcm_s16le "dist/audio16k.wav" -loglevel warning
+
+      - name: Generate Synchronized Word-Level Subtitles (Part 1)
+        run: |
+          python3 YouTube/Audiobooks/generate_subtitles.py \
+            --audio "dist/audio16k.wav" \
+            --script "${{ env.PART_TXT }}" \
+            --output "dist/captions.ass" \
+            --srt-output "dist/captions.srt" \
+            --model "${{ env.WHISPER_MODEL }}" \
+            --font-size "${{ env.FONT_SIZE }}" \
+            --alignment "${{ env.ALIGNMENT }}"
+          rm -f "dist/audio16k.wav"
+
+      - name: Render Part 1 Video with Cover Art & Synchronized Text Overlay
+        id: render
+        run: |
+          OUTPUT_NAME="${{ github.event.repository.name }}_Part${{ env.PART_NUM }}_Text.mp4"
+          SRT_NAME="${{ github.event.repository.name }}_Part${{ env.PART_NUM }}.srt"
+          cp "dist/captions.srt" "dist/${SRT_NAME}"
+
+          AUDIO_DUR=$(ffprobe -v error -select_streams a:0 -show_entries stream=duration -of default=noprint_wrappers=1:nokey=1 "dist/audio.mp3" || true)
+          if [ -z "$AUDIO_DUR" ] || [ "$AUDIO_DUR" = "N/A" ]; then
+            AUDIO_DUR=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "dist/audio.mp3")
+          fi
+
+          ffmpeg -y \
+            -loop 1 -framerate "${{ env.FPS }}" -i "${{ env.COVER_IMAGE }}" \
+            -i "dist/audio.mp3" \
+            -map 0:v:0 -map 1:a:0 \
+            -t "$AUDIO_DUR" \
+            -vf "scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=black,ass=dist/captions.ass,format=yuv420p" \
+            -c:v libx264 -tune stillimage -preset "${{ env.PRESET }}" -crf "${{ env.CRF }}" -r "${{ env.FPS }}" \
+            -c:a aac -b:a "${{ env.AUDIO_BITRATE }}" -ar 44100 \
+            -shortest -movflags +faststart \
+            "dist/${OUTPUT_NAME}" \
+            -loglevel warning
+
+          rm -f "dist/audio.mp3"
+          DUR=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "dist/${OUTPUT_NAME}" | awk '{printf "%.1f",$1/60}')
+          SIZE_MB=$(du -m "dist/${OUTPUT_NAME}" | awk '{print $1}')
+
+          echo "duration_min=$DUR" >> "$GITHUB_OUTPUT"
+          echo "file_name=${OUTPUT_NAME}" >> "$GITHUB_OUTPUT"
+          echo "srt_name=${SRT_NAME}" >> "$GITHUB_OUTPUT"
+          echo "size_mb=${SIZE_MB}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Part 1 Captioned Video & SRT Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: audiobook-text-mp4-part-1
+          path: |
+            dist/${{ steps.render.outputs.file_name }}
+            dist/${{ steps.render.outputs.srt_name }}
+
+      - name: Publish Part 1 Video GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          DATE_TAG=$(date +'%Y.%m.%d')
+          TAG="video-text-part-${{ env.PART_NUM }}-${DATE_TAG}"
+
+          COUNTER=1
+          FINAL_TAG="$TAG"
+          while gh release view "$FINAL_TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; do
+            FINAL_TAG="${TAG}.${COUNTER}"
+            COUNTER=$((COUNTER+1))
+          done
+
+          printf '%s\n' \
+            "YouTube-ready audiobook video with synchronized centered live spoken-word text overlay (**Part ${{ env.PART_NUM }}**) rendered on ${DATE_TAG} using Kokoro TTS (\`af_heart\`, speed \`${{ env.SPEED }}\`, \`${{ env.BITRATE }}\`) + \`faster-whisper\` word alignment + FFmpeg (\`libx264\` + \`libass\` + \`aac\`)." \
+            "" \
+            "- **Cover Image:** \`${{ env.COVER_IMAGE }}\`" \
+            "- **Source Script:** \`${{ env.PART_TXT }}\`" \
+            "- **Caption Style:** Centered 104pt live phrase display with active spoken-word highlight (\`.ass\` burned in + \`.srt\` attached)" \
+            "- **Duration:** ${{ steps.render.outputs.duration_min }} mins" \
+            "- **File Size:** ~${{ steps.render.outputs.size_mb }} MB" > release_notes.md
+
+          gh release create "$FINAL_TAG" \
+            "dist/${{ steps.render.outputs.file_name }}" \
+            "dist/${{ steps.render.outputs.srt_name }}" \
+            --title "Audiobook Video with Text — Part ${{ env.PART_NUM }} (${DATE_TAG})" \
+            --notes-file release_notes.md \
+            --repo "${{ github.repository }}"
+
+  produce-part-2:
+    name: Generate Audiobook & Video with Text — Part 2
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      PART_NUM: "2"
+      PART_TXT: "YouTube/Audiobooks/parts/The Life of Jeffrey Preston Bezos Audiobook-part 2.txt"
+      COVER_IMAGE: "YouTube/Audiobooks/Photoes/The Life of Jeffrey Preston Bezos Audiobook-part 2.jpg"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Dependencies, FFmpeg, Fonts & Subtitle Tools
+        run: |
+          python3 -m pip install --upgrade pip
+          pip install --quiet "kokoro==0.9.4" "numpy<2" scipy soundfile "faster-whisper>=1.0.3"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg espeak-ng fonts-dejavu-core >/dev/null
+
+      - name: Verify Script, Cover Image & Voice Mappings (Part 2)
+        run: |
+          if [ ! -f "${{ env.COVER_IMAGE }}" ]; then
+            echo "::error::Cover image not found: ${{ env.COVER_IMAGE }}"
+            exit 1
+          fi
+          python3 YouTube/Audiobooks/generate_audiobook.py \
+            --input "${{ env.PART_TXT }}" \
+            --dry-run
+
+      - name: Generate Raw Audiobook Audio (Part 2 — Kokoro af_heart)
+        run: |
+          mkdir -p dist
+          python3 YouTube/Audiobooks/generate_audiobook.py \
+            --input "${{ env.PART_TXT }}" \
+            --output-dir dist \
+            --no-mp3
+
+      - name: Encode Audiobook MP3 Locally (Speed 0.85, 128k) & Prepare Whisper WAV
+        id: media
+        run: |
+          STEM="$(basename "${{ env.PART_TXT }}" .txt)"
+          WAV_FILE="dist/${STEM}.wav"
+
+          if [ "${{ env.SPEED }}" != "1.0" ] && [ "${{ env.SPEED }}" != "1" ]; then
+            ffmpeg -y -i "$WAV_FILE" -af "atempo=${{ env.SPEED }}" -ar 44100 -ac 1 -codec:a libmp3lame -b:a "${{ env.BITRATE }}" \
+              "dist/audio.mp3" -loglevel warning
+          else
+            ffmpeg -y -i "$WAV_FILE" -ar 44100 -ac 1 -codec:a libmp3lame -b:a "${{ env.BITRATE }}" \
+              "dist/audio.mp3" -loglevel warning
+          fi
+
+          rm -f "$WAV_FILE"
+          ffmpeg -y -i "dist/audio.mp3" -vn -ac 1 -ar 16000 -c:a pcm_s16le "dist/audio16k.wav" -loglevel warning
+
+      - name: Generate Synchronized Word-Level Subtitles (Part 2)
+        run: |
+          python3 YouTube/Audiobooks/generate_subtitles.py \
+            --audio "dist/audio16k.wav" \
+            --script "${{ env.PART_TXT }}" \
+            --output "dist/captions.ass" \
+            --srt-output "dist/captions.srt" \
+            --model "${{ env.WHISPER_MODEL }}" \
+            --font-size "${{ env.FONT_SIZE }}" \
+            --alignment "${{ env.ALIGNMENT }}"
+          rm -f "dist/audio16k.wav"
+
+      - name: Render Part 2 Video with Cover Art & Synchronized Text Overlay
+        id: render
+        run: |
+          OUTPUT_NAME="${{ github.event.repository.name }}_Part${{ env.PART_NUM }}_Text.mp4"
+          SRT_NAME="${{ github.event.repository.name }}_Part${{ env.PART_NUM }}.srt"
+          cp "dist/captions.srt" "dist/${SRT_NAME}"
+
+          AUDIO_DUR=$(ffprobe -v error -select_streams a:0 -show_entries stream=duration -of default=noprint_wrappers=1:nokey=1 "dist/audio.mp3" || true)
+          if [ -z "$AUDIO_DUR" ] || [ "$AUDIO_DUR" = "N/A" ]; then
+            AUDIO_DUR=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "dist/audio.mp3")
+          fi
+
+          ffmpeg -y \
+            -loop 1 -framerate "${{ env.FPS }}" -i "${{ env.COVER_IMAGE }}" \
+            -i "dist/audio.mp3" \
+            -map 0:v:0 -map 1:a:0 \
+            -t "$AUDIO_DUR" \
+            -vf "scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=black,ass=dist/captions.ass,format=yuv420p" \
+            -c:v libx264 -tune stillimage -preset "${{ env.PRESET }}" -crf "${{ env.CRF }}" -r "${{ env.FPS }}" \
+            -c:a aac -b:a "${{ env.AUDIO_BITRATE }}" -ar 44100 \
+            -shortest -movflags +faststart \
+            "dist/${OUTPUT_NAME}" \
+            -loglevel warning
+
+          rm -f "dist/audio.mp3"
+          DUR=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "dist/${OUTPUT_NAME}" | awk '{printf "%.1f",$1/60}')
+          SIZE_MB=$(du -m "dist/${OUTPUT_NAME}" | awk '{print $1}')
+
+          echo "duration_min=$DUR" >> "$GITHUB_OUTPUT"
+          echo "file_name=${OUTPUT_NAME}" >> "$GITHUB_OUTPUT"
+          echo "srt_name=${SRT_NAME}" >> "$GITHUB_OUTPUT"
+          echo "size_mb=${SIZE_MB}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Part 2 Captioned Video & SRT Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: audiobook-text-mp4-part-2
+          path: |
+            dist/${{ steps.render.outputs.file_name }}
+            dist/${{ steps.render.outputs.srt_name }}
+
+      - name: Publish Part 2 Video GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          DATE_TAG=$(date +'%Y.%m.%d')
+          TAG="video-text-part-${{ env.PART_NUM }}-${DATE_TAG}"
+
+          COUNTER=1
+          FINAL_TAG="$TAG"
+          while gh release view "$FINAL_TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; do
+            FINAL_TAG="${TAG}.${COUNTER}"
+            COUNTER=$((COUNTER+1))
+          done
+
+          printf '%s\n' \
+            "YouTube-ready audiobook video with synchronized centered live spoken-word text overlay (**Part ${{ env.PART_NUM }}**) rendered on ${DATE_TAG} using Kokoro TTS (\`af_heart\`, speed \`${{ env.SPEED }}\`, \`${{ env.BITRATE }}\`) + \`faster-whisper\` word alignment + FFmpeg (\`libx264\` + \`libass\` + \`aac\`)." \
+            "" \
+            "- **Cover Image:** \`${{ env.COVER_IMAGE }}\`" \
+            "- **Source Script:** \`${{ env.PART_TXT }}\`" \
+            "- **Caption Style:** Centered 104pt live phrase display with active spoken-word highlight (\`.ass\` burned in + \`.srt\` attached)" \
+            "- **Duration:** ${{ steps.render.outputs.duration_min }} mins" \
+            "- **File Size:** ~${{ steps.render.outputs.size_mb }} MB" > release_notes.md
+
+          gh release create "$FINAL_TAG" \
+            "dist/${{ steps.render.outputs.file_name }}" \
+            "dist/${{ steps.render.outputs.srt_name }}" \
+            --title "Audiobook Video with Text — Part ${{ env.PART_NUM }} (${DATE_TAG})" \
+            --notes-file release_notes.md \
+            --repo "${{ github.repository }}"
+
+  produce-part-3:
+    name: Generate Audiobook & Video with Text — Part 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      PART_NUM: "3"
+      PART_TXT: "YouTube/Audiobooks/parts/The Life of Jeffrey Preston Bezos Audiobook-part 3.txt"
+      COVER_IMAGE: "YouTube/Audiobooks/Photoes/The Life of Jeffrey Preston Bezos Audiobook-part 3.jpg"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Dependencies, FFmpeg, Fonts & Subtitle Tools
+        run: |
+          python3 -m pip install --upgrade pip
+          pip install --quiet "kokoro==0.9.4" "numpy<2" scipy soundfile "faster-whisper>=1.0.3"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg espeak-ng fonts-dejavu-core >/dev/null
+
+      - name: Verify Script, Cover Image & Voice Mappings (Part 3)
+        run: |
+          if [ ! -f "${{ env.COVER_IMAGE }}" ]; then
+            echo "::error::Cover image not found: ${{ env.COVER_IMAGE }}"
+            exit 1
+          fi
+          python3 YouTube/Audiobooks/generate_audiobook.py \
+            --input "${{ env.PART_TXT }}" \
+            --dry-run
+
+      - name: Generate Raw Audiobook Audio (Part 3 — Kokoro af_heart)
+        run: |
+          mkdir -p dist
+          python3 YouTube/Audiobooks/generate_audiobook.py \
+            --input "${{ env.PART_TXT }}" \
+            --output-dir dist \
+            --no-mp3
+
+      - name: Encode Audiobook MP3 Locally (Speed 0.85, 128k) & Prepare Whisper WAV
+        id: media
+        run: |
+          STEM="$(basename "${{ env.PART_TXT }}" .txt)"
+          WAV_FILE="dist/${STEM}.wav"
+
+          if [ "${{ env.SPEED }}" != "1.0" ] && [ "${{ env.SPEED }}" != "1" ]; then
+            ffmpeg -y -i "$WAV_FILE" -af "atempo=${{ env.SPEED }}" -ar 44100 -ac 1 -codec:a libmp3lame -b:a "${{ env.BITRATE }}" \
+              "dist/audio.mp3" -loglevel warning
+          else
+            ffmpeg -y -i "$WAV_FILE" -ar 44100 -ac 1 -codec:a libmp3lame -b:a "${{ env.BITRATE }}" \
+              "dist/audio.mp3" -loglevel warning
+          fi
+
+          rm -f "$WAV_FILE"
+          ffmpeg -y -i "dist/audio.mp3" -vn -ac 1 -ar 16000 -c:a pcm_s16le "dist/audio16k.wav" -loglevel warning
+
+      - name: Generate Synchronized Word-Level Subtitles (Part 3)
+        run: |
+          python3 YouTube/Audiobooks/generate_subtitles.py \
+            --audio "dist/audio16k.wav" \
+            --script "${{ env.PART_TXT }}" \
+            --output "dist/captions.ass" \
+            --srt-output "dist/captions.srt" \
+            --model "${{ env.WHISPER_MODEL }}" \
+            --font-size "${{ env.FONT_SIZE }}" \
+            --alignment "${{ env.ALIGNMENT }}"
+          rm -f "dist/audio16k.wav"
+
+      - name: Render Part 3 Video with Cover Art & Synchronized Text Overlay
+        id: render
+        run: |
+          OUTPUT_NAME="${{ github.event.repository.name }}_Part${{ env.PART_NUM }}_Text.mp4"
+          SRT_NAME="${{ github.event.repository.name }}_Part${{ env.PART_NUM }}.srt"
+          cp "dist/captions.srt" "dist/${SRT_NAME}"
+
+          AUDIO_DUR=$(ffprobe -v error -select_streams a:0 -show_entries stream=duration -of default=noprint_wrappers=1:nokey=1 "dist/audio.mp3" || true)
+          if [ -z "$AUDIO_DUR" ] || [ "$AUDIO_DUR" = "N/A" ]; then
+            AUDIO_DUR=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "dist/audio.mp3")
+          fi
+
+          ffmpeg -y \
+            -loop 1 -framerate "${{ env.FPS }}" -i "${{ env.COVER_IMAGE }}" \
+            -i "dist/audio.mp3" \
+            -map 0:v:0 -map 1:a:0 \
+            -t "$AUDIO_DUR" \
+            -vf "scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=black,ass=dist/captions.ass,format=yuv420p" \
+            -c:v libx264 -tune stillimage -preset "${{ env.PRESET }}" -crf "${{ env.CRF }}" -r "${{ env.FPS }}" \
+            -c:a aac -b:a "${{ env.AUDIO_BITRATE }}" -ar 44100 \
+            -shortest -movflags +faststart \
+            "dist/${OUTPUT_NAME}" \
+            -loglevel warning
+
+          rm -f "dist/audio.mp3"
+          DUR=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "dist/${OUTPUT_NAME}" | awk '{printf "%.1f",$1/60}')
+          SIZE_MB=$(du -m "dist/${OUTPUT_NAME}" | awk '{print $1}')
+
+          echo "duration_min=$DUR" >> "$GITHUB_OUTPUT"
+          echo "file_name=${OUTPUT_NAME}" >> "$GITHUB_OUTPUT"
+          echo "srt_name=${SRT_NAME}" >> "$GITHUB_OUTPUT"
+          echo "size_mb=${SIZE_MB}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Part 3 Captioned Video & SRT Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: audiobook-text-mp4-part-3
+          path: |
+            dist/${{ steps.render.outputs.file_name }}
+            dist/${{ steps.render.outputs.srt_name }}
+
+      - name: Publish Part 3 Video GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          DATE_TAG=$(date +'%Y.%m.%d')
+          TAG="video-text-part-${{ env.PART_NUM }}-${DATE_TAG}"
+
+          COUNTER=1
+          FINAL_TAG="$TAG"
+          while gh release view "$FINAL_TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; do
+            FINAL_TAG="${TAG}.${COUNTER}"
+            COUNTER=$((COUNTER+1))
+          done
+
+          printf '%s\n' \
+            "YouTube-ready audiobook video with synchronized centered live spoken-word text overlay (**Part ${{ env.PART_NUM }}**) rendered on ${DATE_TAG} using Kokoro TTS (\`af_heart\`, speed \`${{ env.SPEED }}\`, \`${{ env.BITRATE }}\`) + \`faster-whisper\` word alignment + FFmpeg (\`libx264\` + \`libass\` + \`aac\`)." \
+            "" \
+            "- **Cover Image:** \`${{ env.COVER_IMAGE }}\`" \
+            "- **Source Script:** \`${{ env.PART_TXT }}\`" \
+            "- **Caption Style:** Centered 104pt live phrase display with active spoken-word highlight (\`.ass\` burned in + \`.srt\` attached)" \
+            "- **Duration:** ${{ steps.render.outputs.duration_min }} mins" \
+            "- **File Size:** ~${{ steps.render.outputs.size_mb }} MB" > release_notes.md
+
+          gh release create "$FINAL_TAG" \
+            "dist/${{ steps.render.outputs.file_name }}" \
+            "dist/${{ steps.render.outputs.srt_name }}" \
+            --title "Audiobook Video with Text — Part ${{ env.PART_NUM }} (${DATE_TAG})" \
+            --notes-file release_notes.md \
+            --repo "${{ github.repository }}"
+
+  produce-part-4:
+    name: Generate Audiobook & Video with Text — Part 4
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      PART_NUM: "4"
+      PART_TXT: "YouTube/Audiobooks/parts/The Life of Jeffrey Preston Bezos Audiobook-part 4.txt"
+      COVER_IMAGE: "YouTube/Audiobooks/Photoes/The Life of Jeffrey Preston Bezos Audiobook-part 4.jpg"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Dependencies, FFmpeg, Fonts & Subtitle Tools
+        run: |
+          python3 -m pip install --upgrade pip
+          pip install --quiet "kokoro==0.9.4" "numpy<2" scipy soundfile "faster-whisper>=1.0.3"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg espeak-ng fonts-dejavu-core >/dev/null
+
+      - name: Verify Script, Cover Image & Voice Mappings (Part 4)
+        run: |
+          if [ ! -f "${{ env.COVER_IMAGE }}" ]; then
+            echo "::error::Cover image not found: ${{ env.COVER_IMAGE }}"
+            exit 1
+          fi
+          python3 YouTube/Audiobooks/generate_audiobook.py \
+            --input "${{ env.PART_TXT }}" \
+            --dry-run
+
+      - name: Generate Raw Audiobook Audio (Part 4 — Kokoro af_heart)
+        run: |
+          mkdir -p dist
+          python3 YouTube/Audiobooks/generate_audiobook.py \
+            --input "${{ env.PART_TXT }}" \
+            --output-dir dist \
+            --no-mp3
+
+      - name: Encode Audiobook MP3 Locally (Speed 0.85, 128k) & Prepare Whisper WAV
+        id: media
+        run: |
+          STEM="$(basename "${{ env.PART_TXT }}" .txt)"
+          WAV_FILE="dist/${STEM}.wav"
+
+          if [ "${{ env.SPEED }}" != "1.0" ] && [ "${{ env.SPEED }}" != "1" ]; then
+            ffmpeg -y -i "$WAV_FILE" -af "atempo=${{ env.SPEED }}" -ar 44100 -ac 1 -codec:a libmp3lame -b:a "${{ env.BITRATE }}" \
+              "dist/audio.mp3" -loglevel warning
+          else
+            ffmpeg -y -i "$WAV_FILE" -ar 44100 -ac 1 -codec:a libmp3lame -b:a "${{ env.BITRATE }}" \
+              "dist/audio.mp3" -loglevel warning
+          fi
+
+          rm -f "$WAV_FILE"
+          ffmpeg -y -i "dist/audio.mp3" -vn -ac 1 -ar 16000 -c:a pcm_s16le "dist/audio16k.wav" -loglevel warning
+
+      - name: Generate Synchronized Word-Level Subtitles (Part 4)
+        run: |
+          python3 YouTube/Audiobooks/generate_subtitles.py \
+            --audio "dist/audio16k.wav" \
+            --script "${{ env.PART_TXT }}" \
+            --output "dist/captions.ass" \
+            --srt-output "dist/captions.srt" \
+            --model "${{ env.WHISPER_MODEL }}" \
+            --font-size "${{ env.FONT_SIZE }}" \
+            --alignment "${{ env.ALIGNMENT }}"
+          rm -f "dist/audio16k.wav"
+
+      - name: Render Part 4 Video with Cover Art & Synchronized Text Overlay
+        id: render
+        run: |
+          OUTPUT_NAME="${{ github.event.repository.name }}_Part${{ env.PART_NUM }}_Text.mp4"
+          SRT_NAME="${{ github.event.repository.name }}_Part${{ env.PART_NUM }}.srt"
+          cp "dist/captions.srt" "dist/${SRT_NAME}"
+
+          AUDIO_DUR=$(ffprobe -v error -select_streams a:0 -show_entries stream=duration -of default=noprint_wrappers=1:nokey=1 "dist/audio.mp3" || true)
+          if [ -z "$AUDIO_DUR" ] || [ "$AUDIO_DUR" = "N/A" ]; then
+            AUDIO_DUR=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "dist/audio.mp3")
+          fi
+
+          ffmpeg -y \
+            -loop 1 -framerate "${{ env.FPS }}" -i "${{ env.COVER_IMAGE }}" \
+            -i "dist/audio.mp3" \
+            -map 0:v:0 -map 1:a:0 \
+            -t "$AUDIO_DUR" \
+            -vf "scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=black,ass=dist/captions.ass,format=yuv420p" \
+            -c:v libx264 -tune stillimage -preset "${{ env.PRESET }}" -crf "${{ env.CRF }}" -r "${{ env.FPS }}" \
+            -c:a aac -b:a "${{ env.AUDIO_BITRATE }}" -ar 44100 \
+            -shortest -movflags +faststart \
+            "dist/${OUTPUT_NAME}" \
+            -loglevel warning
+
+          rm -f "dist/audio.mp3"
+          DUR=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "dist/${OUTPUT_NAME}" | awk '{printf "%.1f",$1/60}')
+          SIZE_MB=$(du -m "dist/${OUTPUT_NAME}" | awk '{print $1}')
+
+          echo "duration_min=$DUR" >> "$GITHUB_OUTPUT"
+          echo "file_name=${OUTPUT_NAME}" >> "$GITHUB_OUTPUT"
+          echo "srt_name=${SRT_NAME}" >> "$GITHUB_OUTPUT"
+          echo "size_mb=${SIZE_MB}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Part 4 Captioned Video & SRT Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: audiobook-text-mp4-part-4
+          path: |
+            dist/${{ steps.render.outputs.file_name }}
+            dist/${{ steps.render.outputs.srt_name }}
+
+      - name: Publish Part 4 Video GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          DATE_TAG=$(date +'%Y.%m.%d')
+          TAG="video-text-part-${{ env.PART_NUM }}-${DATE_TAG}"
+
+          COUNTER=1
+          FINAL_TAG="$TAG"
+          while gh release view "$FINAL_TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; do
+            FINAL_TAG="${TAG}.${COUNTER}"
+            COUNTER=$((COUNTER+1))
+          done
+
+          printf '%s\n' \
+            "YouTube-ready audiobook video with synchronized centered live spoken-word text overlay (**Part ${{ env.PART_NUM }}**) rendered on ${DATE_TAG} using Kokoro TTS (\`af_heart\`, speed \`${{ env.SPEED }}\`, \`${{ env.BITRATE }}\`) + \`faster-whisper\` word alignment + FFmpeg (\`libx264\` + \`libass\` + \`aac\`)." \
+            "" \
+            "- **Cover Image:** \`${{ env.COVER_IMAGE }}\`" \
+            "- **Source Script:** \`${{ env.PART_TXT }}\`" \
+            "- **Caption Style:** Centered 104pt live phrase display with active spoken-word highlight (\`.ass\` burned in + \`.srt\` attached)" \
+            "- **Duration:** ${{ steps.render.outputs.duration_min }} mins" \
+            "- **File Size:** ~${{ steps.render.outputs.size_mb }} MB" > release_notes.md
+
+          gh release create "$FINAL_TAG" \
+            "dist/${{ steps.render.outputs.file_name }}" \
+            "dist/${{ steps.render.outputs.srt_name }}" \
+            --title "Audiobook Video with Text — Part ${{ env.PART_NUM }} (${DATE_TAG})" \
+            --notes-file release_notes.md \
+            --repo "${{ github.repository }}"
